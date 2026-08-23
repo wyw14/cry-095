@@ -1,0 +1,10 @@
+.env
+bin/
+dist/
+coverage/
+node_modules/
+.gocache/
+.gomodcache/
+uploads/
+*.db
+*.log
