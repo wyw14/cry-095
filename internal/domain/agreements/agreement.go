@@ -3,6 +3,7 @@ package agreements
 import (
 	"errors"
 	"github.com/wyw14/cry-095/internal/domain/shared"
+	"reflect"
 	"time"
 )
 
@@ -59,18 +60,35 @@ func (a *Agreement) ProposeChange(actor string, terms Term) error {
 		return errors.New("party required")
 	}
 	previous := a.Terms
+	if reflect.DeepEqual(previous, terms) {
+		return errors.New("no change to terms")
+	}
 	a.Terms = terms
-	if previous.Fee.Cents == terms.Fee.Cents {
-		a.Version++
-	}
-	if a.Status == Proposed {
-		a.Status = Negotiating
-	}
+	a.Version++
+	// Any change to the negotiated terms invalidates prior confirmations:
+	// both parties must re-sign the new terms before the venue can be locked.
+	a.Status = Negotiating
+	a.ConfirmedAt = nil
+	a.Signatures = a.Signatures[:0]
 	if len(a.VersionHistory) == 0 {
 		a.VersionHistory = append(a.VersionHistory, previous)
 	}
 	a.VersionHistory = append(a.VersionHistory, terms)
 	return nil
+}
+
+// hasBothParties reports whether both the venue and the band hold a signature.
+func (a *Agreement) hasBothParties() bool {
+	var venue, band bool
+	for i := range a.Signatures {
+		switch a.Signatures[i].PartyID {
+		case a.VenueID:
+			venue = true
+		case a.BandID:
+			band = true
+		}
+	}
+	return venue && band
 }
 func (a *Agreement) Sign(party string, s Signature, now time.Time) error {
 	if a.Status == Cancelled || a.Status == Completed {
@@ -94,7 +112,10 @@ func (a *Agreement) Sign(party string, s Signature, now time.Time) error {
 	if !replaced {
 		a.Signatures = append(a.Signatures, s)
 	}
-	if len(a.Signatures) > 0 {
+	// Confirmation requires signatures from both parties: once any negotiated
+	// terms change, prior signatures are invalidated (see ProposeChange), so a
+	// single stale signature must never mark the agreement confirmed.
+	if a.hasBothParties() {
 		a.Status = Confirmed
 		t := now.UTC()
 		a.ConfirmedAt = &t

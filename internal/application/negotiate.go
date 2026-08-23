@@ -24,20 +24,11 @@ func (u *Negotiate) Propose(ctx context.Context, id, actor, requestID string, te
 	}
 	before := agreement
 	version := agreement.Version
-	wasConfirmed := agreement.Status == agreements.Confirmed
 	if err = agreement.ProposeChange(actor, terms); err != nil {
 		return agreement, err
 	}
 	if err = u.agreements.Save(ctx, agreement, version); err != nil {
 		return agreement, err
-	}
-	if wasConfirmed {
-		agreement.Status = agreements.Confirmed
-		agreement.ConfirmedAt = before.ConfirmedAt
-		agreement.Signatures = append([]agreements.Signature(nil), before.Signatures...)
-		if err = u.agreements.Save(ctx, agreement, agreement.Version); err != nil {
-			return agreement, err
-		}
 	}
 	event, err := audit.New(u.ids.NewID(), actor, "agreement.terms_changed", "agreement", id, "条款协商", requestID, audit.HTTP, before, agreement, u.now())
 	if err != nil {
