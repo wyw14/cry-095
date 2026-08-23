@@ -1,0 +1,1 @@
+import{mount}from'@vue/test-utils';import{test,expect}from'vitest';import StatusTag from'../components/StatusTag.vue';test('renders localized status',()=>{expect(mount(StatusTag,{props:{status:'settled'},global:{stubs:{ElTag:{template:'<span><slot/></span>'}}}}).text()).toContain('已结清')});
