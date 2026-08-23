@@ -1,0 +1,43 @@
+openapi: 3.0.3
+info: {title: Showlink API, version: 1.0.0}
+servers: [{url: /api/v1}]
+security: [{bearerAuth: []}]
+paths:
+  /applications:
+    post:
+      summary: 乐队投递或场地邀请
+      operationId: submitApplication
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ApplicationInput'}}}}
+      responses: {'201': {description: 已创建}, '400': {$ref: '#/components/responses/Error'}}
+  /applications/{id}/shortlist:
+    patch:
+      summary: 加入候选单
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses: {'200': {description: 已加入}, '403': {$ref: '#/components/responses/Error'}}
+  /agreements/{id}/confirm:
+    post:
+      summary: 原子锁定双方档期和当前协议版本
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [expected_version], properties: {expected_version: {type: integer, format: int64}}}}}}
+      responses: {'201': {description: 档期已锁定}, '409': {$ref: '#/components/responses/Error'}}
+  /agreements/{id}/cancel:
+    post:
+      summary: 取消协议并追加补偿事件
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses: {'204': {description: 已取消}, '422': {$ref: '#/components/responses/Error'}}
+  /performances/{id}/reviews:
+    post:
+      summary: 履约方提交唯一评价
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses: {'201': {description: 已评价}, '409': {$ref: '#/components/responses/Error'}}
+  /reports:
+    post:
+      summary: 提交举报
+      responses: {'201': {description: 已受理}, '400': {$ref: '#/components/responses/Error'}}
+components:
+  securitySchemes: {bearerAuth: {type: http, scheme: bearer}}
+  schemas:
+    ApplicationInput: {type: object, required: [request_id, band_id, venue_id, direction], properties: {request_id: {type: string}, band_id: {type: string}, venue_id: {type: string}, direction: {type: string, enum: [band_applies, venue_invites]}}}
+    Error: {type: object, required: [code, message, field_errors, request_id], properties: {code: {type: string}, message: {type: string}, field_errors: {type: object, additionalProperties: {type: string}}, request_id: {type: string}}}
+  responses:
+    Error: {description: 稳定错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
