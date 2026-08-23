@@ -1,0 +1,1 @@
+{"compilerOptions":{"target":"ESNext","module":"ESNext","moduleResolution":"Bundler","strict":true,"skipLibCheck":true,"noEmit":true,"jsx":"preserve","resolveJsonModule":true,"esModuleInterop":true,"lib":["ESNext","DOM"],"types":["vitest/globals","node"]},"include":["src/**/*.ts","src/**/*.vue"]}

@@ -1,0 +1,1 @@
+<template><div class="page-head"><div><h2>评价与信誉</h2><div class="muted">评价仅对履约双方开放，每方每场一次</div></div></div><el-row :gutter="16"><el-col :span="8"><el-statistic title="履约完成" :value="12"/></el-col><el-col :span="8"><el-statistic title="信誉分" :value="86"/></el-col><el-col :span="8"><el-statistic title="待处理举报" :value="1"/></el-col></el-row></template>
