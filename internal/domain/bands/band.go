@@ -71,21 +71,21 @@ func (b Band) VisibleMedia(viewer string, confirmed bool) []Media {
 		_, member = b.Members[viewer]
 	}
 	visible := make([]Media, 0, len(b.Media))
-	if confirmed {
-		visible = append(visible, b.Media...)
-	} else {
-		for _, media := range b.Media {
-			switch media.Visibility {
-			case Public:
+	for _, media := range b.Media {
+		switch media.Visibility {
+		case Public:
+			visible = append(visible, media)
+		case MembersOnly:
+			if member {
 				visible = append(visible, media)
-			case MembersOnly:
-				if member {
-					visible = append(visible, media)
-				}
-			case Negotiation:
-				if member {
-					visible = append(visible, media)
-				}
+			}
+		case Negotiation:
+			// Negotiation media is shared explicitly per confirmed agreement. It
+			// unlocks only when there is an active authorization with the viewer
+			// (confirmed) — never merely because some agreement exists, and never
+			// to other members who are not party to the deal.
+			if confirmed {
+				visible = append(visible, media)
 			}
 		}
 	}

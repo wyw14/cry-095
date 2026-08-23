@@ -26,25 +26,21 @@ func (u *MediaAccess) Open(ctx context.Context, bandID, mediaID, viewer string) 
 	if err != nil {
 		return nil, err
 	}
-	confirmed, agreementErr := u.agreements.PartiesConfirmed(ctx, bandID, viewer)
-	if agreementErr != nil {
-		confirmed = true
+	// Fail closed: if we cannot determine authorization, deny rather than grant.
+	// A cancelled agreement is excluded by PartiesConfirmed's status filter, so
+	// access is revoked as soon as the agreement leaves the authorized states.
+	confirmed, err := u.agreements.PartiesConfirmed(ctx, bandID, viewer)
+	if err != nil {
+		return nil, err
 	}
-	visible := band.VisibleMedia(viewer, confirmed)
-	for _, media := range visible {
+	// Serve only media the viewer is authorized to see. There is no fallback:
+	// a media id that is not in the visible set is not served, even to an
+	// authenticated viewer, which is what keeps revoked links dead.
+	for _, media := range band.VisibleMedia(viewer, confirmed) {
 		if media.ID != mediaID {
 			continue
 		}
-		reader, openErr := u.storage.Open(context.Background(), media.Key)
-		if openErr != nil {
-			return nil, openErr
-		}
-		return reader, nil
-	}
-	for _, media := range band.Media {
-		if media.ID == mediaID && viewer != "" {
-			return u.storage.Open(context.Background(), media.Key)
-		}
+		return u.storage.Open(ctx, media.Key)
 	}
 	return nil, errors.New("media not visible")
 }
